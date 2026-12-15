@@ -500,7 +500,7 @@ func inspectTaxonomies(
 		if retain {
 			maxTaxa = *remainingTaxa
 		}
-		component, err := inspectToolComponent(decoder, 0, 0, maxTaxa, truncated)
+		component, err := inspectToolComponent(decoder, -1, -1, maxTaxa, truncated)
 		if err != nil {
 			return nil, err
 		}
@@ -632,7 +632,8 @@ func inspectRuleDefinitions(
 			return nil, err
 		}
 		if len(definitions) >= limit {
-			if truncated != nil {
+			// A negative limit marks the array out of scope.
+			if truncated != nil && limit >= 0 {
 				*truncated = true
 			}
 			continue
