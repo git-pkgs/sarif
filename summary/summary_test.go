@@ -418,6 +418,29 @@ func TestInspectBoundsExtensionRuleMetadata(t *testing.T) {
 	assertCounts(t, got.Levels, map[string]int{"warning": 1})
 }
 
+func TestInspectTaxonomyRulesDoNotTruncate(t *testing.T) {
+	input := `{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"scanner"}},"results":[{"ruleId":"r1","message":{"text":"m"},"taxa":[{"id":"79","toolComponent":{"name":"CWE"}}]}],"taxonomies":[{"name":"CWE","rules":[{"id":"tax-rule"}],"taxa":[{"id":"79"}]}]}]}`
+	got, err := summary.Inspect(strings.NewReader(input), summary.Options{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got.Truncated {
+		t.Fatalf("truncated = %t, want false", got.Truncated)
+	}
+	assertTaxa(t, got.Taxa, []summary.Taxon{{ID: "79", TaxonomyName: "CWE", Count: 1}})
+}
+
+func TestInspectExhaustedRuleLimitTruncates(t *testing.T) {
+	input := `{"version":"2.1.0","runs":[{"tool":{"driver":{"name":"scanner","rules":[{"id":"r1"}]},"extensions":[{"name":"ext","rules":[{"id":"r2"}]}]}}]}`
+	got, err := summary.Inspect(strings.NewReader(input), summary.Options{MaxUniqueValues: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Truncated {
+		t.Fatal("truncated = false, want true")
+	}
+}
+
 func TestInspectEnforcesInputLimit(t *testing.T) {
 	input := `{"version":"2.1.0","runs":[]}`
 	_, err := summary.Inspect(strings.NewReader(input), summary.Options{MaxBytes: int64(len(input) - 1)})
